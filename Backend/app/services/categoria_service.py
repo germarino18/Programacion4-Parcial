@@ -1,5 +1,6 @@
 from sqlmodel import Session, select
-from app.models.models import Categoria
+#from app.models.models import Categoria
+from app.models.categoria_model import Categoria
 from fastapi import HTTPException
 from app.schemas.categoria_schema import CategoriaCreate
 

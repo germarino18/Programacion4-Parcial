@@ -1,5 +1,6 @@
 from sqlmodel import Session, select
-from app.models.models import Ingrediente
+#from app.models.models import Ingrediente
+from app.models.ingrediente_model import Ingrediente
 from fastapi import HTTPException
 from app.schemas.ingrediente_schema import IngredienteCreate
 

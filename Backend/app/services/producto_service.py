@@ -1,5 +1,10 @@
 from sqlmodel import Session, select
-from app.models.models import Producto, Categoria, Ingrediente
+#from app.models.models import Producto, Categoria, Ingrediente
+from app.models.producto_model import Producto
+from app.models.categoria_model import Categoria
+from app.models.ingrediente_model import Ingrediente
+#from app.models.productoIngrediente_model import ProductoIngrediente
+#from app.models.productoCategoria_model import ProductoCategoria
 from fastapi import HTTPException
 
 

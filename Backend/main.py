@@ -2,10 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.db.database import engine
 from sqlmodel import SQLModel
-
 from app.routers import producto_router, categoria_router, ingrediente_router
 
-app = FastAPI()
+app= FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
