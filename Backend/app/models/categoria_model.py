@@ -1,8 +1,10 @@
-from typing import List, Optional 
+from typing import List, Optional, TYPE_CHECKING
 from datetime import datetime, timezone 
-from sqlmodel import SQLModel, Field, Relationship, Column, JSON 
+from sqlmodel import SQLModel, Field, Relationship 
 from app.models.productoCategoria_model import ProductoCategoria
-from app.models.producto_model import Producto 
+
+if TYPE_CHECKING:
+    from app.models.producto_model import Producto
 
 def get_utc_now():
     return datetime.now(timezone.utc)
@@ -18,6 +20,6 @@ class Categoria(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=get_utc_now)
     deleted_at: Optional[datetime] = None
 
-    productos: List[Producto] = Relationship(
+    productos: List["Producto"] = Relationship(
         back_populates="categorias", link_model=ProductoCategoria
     )

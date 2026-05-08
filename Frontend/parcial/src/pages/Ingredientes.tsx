@@ -1,67 +1,23 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { getIngredientes, createIngrediente, updateIngrediente, deleteIngrediente } from "../services/ingredienteService";
 import { IngredienteTable } from "../components/IngredienteTable";
 import { IngredienteForm } from "../components/IngredienteForm";
 import { Modal } from "../components/Modal";
-import type { Ingrediente, IngredienteCreate } from "../types";
+import { useIngredientes } from "../hooks/useIngredientes";
 
 export const Ingredientes = () => {
-  const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingIngrediente, setEditingIngrediente] = useState<Ingrediente | null>(null);
-
-  const { data: ingredientes = [], isLoading, isError } = useQuery({
-    queryKey: ["ingredientes"],
-    queryFn: getIngredientes,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createIngrediente,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ingredientes"] });
-      closeModal();
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: updateIngrediente,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ingredientes"] });
-      closeModal();
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteIngrediente,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["ingredientes"] });
-    },
-  });
-
-  const openCreateModal = () => {
-    setEditingIngrediente(null);
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (ingrediente: Ingrediente) => {
-    setEditingIngrediente(ingrediente);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setEditingIngrediente(null);
-  };
-
-  const handleSubmit = (data: IngredienteCreate) => {
-    if (editingIngrediente) {
-      updateMutation.mutate({ id: editingIngrediente.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
-  };
+  const {
+    ingredientes,
+    isLoading,
+    isError,
+    isModalOpen,
+    editingIngrediente,
+    openCreateModal,
+    openEditModal,
+    closeModal,
+    handleSubmit,
+    handleDelete,
+    isSaving
+  } = useIngredientes();
 
   if (isError) {
     return (
@@ -93,11 +49,7 @@ export const Ingredientes = () => {
         <IngredienteTable
           ingredientes={ingredientes}
           onEdit={openEditModal}
-          onDelete={(id) => {
-            if (window.confirm("¿Seguro que deseas eliminar este ingrediente?")) {
-              deleteMutation.mutate(id);
-            }
-          }}
+          onDelete={handleDelete}
         />
       )}
 
@@ -110,7 +62,7 @@ export const Ingredientes = () => {
           initialData={editingIngrediente}
           onSubmit={handleSubmit}
           onCancel={closeModal}
-          isLoading={createMutation.isPending || updateMutation.isPending}
+          isLoading={isSaving}
         />
       </Modal>
     </div>

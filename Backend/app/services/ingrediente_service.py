@@ -1,31 +1,30 @@
-from sqlmodel import Session, select
-#from app.models.models import Ingrediente
 from app.models.ingrediente_model import Ingrediente
+from app.uow.unit_of_work import UnitOfWork
 from fastapi import HTTPException
 from app.schemas.ingrediente_schema import IngredienteCreate
 
-def get_ingredientes(session: Session):
-    return session.exec(select(Ingrediente)).all()
+def get_ingredientes(uow: UnitOfWork):
+    return uow.ingredientes.get_all()
 
-def get_ingrediente_by_id(session: Session, ingrediente_id: int):
-    ingrediente = session.get(Ingrediente, ingrediente_id)
+def get_ingrediente_by_id(uow: UnitOfWork, ingrediente_id: int):
+    ingrediente = uow.ingredientes.get_by_id(ingrediente_id)
     if not ingrediente:
         raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
     return ingrediente
 
-def create_ingrediente(session: Session, data: IngredienteCreate):
+def create_ingrediente(uow: UnitOfWork, data: IngredienteCreate):
     ingrediente = Ingrediente(
         nombre=data.nombre,
         descripcion=data.descripcion,
         es_alergeno=data.es_alergeno
     )
-    session.add(ingrediente)
-    session.commit()
-    session.refresh(ingrediente)
+    uow.ingredientes.create(ingrediente)
+    uow.commit()
+    uow.ingredientes.refresh(ingrediente)
     return ingrediente
 
-def update_ingrediente(session: Session, ingrediente_id: int, data: IngredienteCreate):
-    ingrediente = session.get(Ingrediente, ingrediente_id)
+def update_ingrediente(uow: UnitOfWork, ingrediente_id: int, data: IngredienteCreate):
+    ingrediente = uow.ingredientes.get_by_id(ingrediente_id)
     if not ingrediente:
         raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
 
@@ -33,15 +32,15 @@ def update_ingrediente(session: Session, ingrediente_id: int, data: IngredienteC
     ingrediente.descripcion = data.descripcion
     ingrediente.es_alergeno = data.es_alergeno
 
-    session.add(ingrediente)
-    session.commit()
-    session.refresh(ingrediente)
+    uow.ingredientes.update(ingrediente)
+    uow.commit()
+    uow.ingredientes.refresh(ingrediente)
     return ingrediente
 
-def delete_ingrediente(session: Session, ingrediente_id: int):
-    ingrediente = session.get(Ingrediente, ingrediente_id)
+def delete_ingrediente(uow: UnitOfWork, ingrediente_id: int):
+    ingrediente = uow.ingredientes.get_by_id(ingrediente_id)
     if not ingrediente:
         raise HTTPException(status_code=404, detail="Ingrediente no encontrado")
 
-    session.delete(ingrediente)
-    session.commit()
+    uow.ingredientes.delete(ingrediente)
+    uow.commit()

@@ -1,10 +1,12 @@
-from typing import List, Optional 
+from typing import List, Optional, TYPE_CHECKING
 from datetime import datetime, timezone 
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
 from app.models.productoCategoria_model import ProductoCategoria
 from app.models.productoIngrediente_model import ProductoIngrediente 
-from app.models.categoria_model import Categoria
-from app.models.ingrediente_model import Ingrediente 
+
+if TYPE_CHECKING:
+    from app.models.categoria_model import Categoria
+    from app.models.ingrediente_model import Ingrediente 
 
 def get_utc_now():
     return datetime.now(timezone.utc)

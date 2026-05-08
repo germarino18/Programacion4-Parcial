@@ -1,67 +1,23 @@
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { getProductos, createProducto, updateProducto, deleteProducto } from "../services/productoService";
 import { ProductoTable } from "../components/ProductoTable";
 import { ProductoForm } from "../components/ProductoForm";
 import { Modal } from "../components/Modal";
-import type { Producto, ProductoCreate } from "../types";
+import { useProductos } from "../hooks/useProductos";
 
 export const Productos = () => {
-  const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingProducto, setEditingProducto] = useState<Producto | null>(null);
-
-  const { data: productos = [], isLoading, isError } = useQuery({
-    queryKey: ["productos"],
-    queryFn: getProductos,
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createProducto,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["productos"] });
-      closeModal();
-    },
-  });
-
-  const updateMutation = useMutation({
-    mutationFn: updateProducto,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["productos"] });
-      closeModal();
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteProducto,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["productos"] });
-    },
-  });
-
-  const openCreateModal = () => {
-    setEditingProducto(null);
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = (producto: Producto) => {
-    setEditingProducto(producto);
-    setIsModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setEditingProducto(null);
-  };
-
-  const handleSubmit = (data: ProductoCreate) => {
-    if (editingProducto) {
-      updateMutation.mutate({ id: editingProducto.id, data });
-    } else {
-      createMutation.mutate(data);
-    }
-  };
+  const {
+    productos,
+    isLoading,
+    isError,
+    isModalOpen,
+    editingProducto,
+    openCreateModal,
+    openEditModal,
+    closeModal,
+    handleSubmit,
+    handleDelete,
+    isSaving
+  } = useProductos();
 
   if (isError) {
     return (
@@ -93,11 +49,7 @@ export const Productos = () => {
         <ProductoTable
           productos={productos}
           onEdit={openEditModal}
-          onDelete={(id) => {
-            if (window.confirm("¿Seguro que deseas eliminar este producto?")) {
-              deleteMutation.mutate(id);
-            }
-          }}
+          onDelete={handleDelete}
         />
       )}
 
@@ -110,7 +62,7 @@ export const Productos = () => {
           initialData={editingProducto}
           onSubmit={handleSubmit}
           onCancel={closeModal}
-          isLoading={createMutation.isPending || updateMutation.isPending}
+          isLoading={isSaving}
         />
       </Modal>
     </div>

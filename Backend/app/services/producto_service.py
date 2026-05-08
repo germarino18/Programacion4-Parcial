@@ -1,25 +1,17 @@
-from sqlmodel import Session, select
-#from app.models.models import Producto, Categoria, Ingrediente
 from app.models.producto_model import Producto
-from app.models.categoria_model import Categoria
-from app.models.ingrediente_model import Ingrediente
-#from app.models.productoIngrediente_model import ProductoIngrediente
-#from app.models.productoCategoria_model import ProductoCategoria
+from app.uow.unit_of_work import UnitOfWork
 from fastapi import HTTPException
 
+def get_productos(uow: UnitOfWork, skip: int = 0, limit: int = 100):
+    return uow.productos.get_all(skip=skip, limit=limit)
 
-def get_productos(session: Session, skip: int = 0, limit: int = 100):
-    return session.exec(select(Producto).offset(skip).limit(limit)).all()
-
-
-def get_producto_by_id(session: Session, producto_id: int):
-    producto = session.get(Producto, producto_id)
+def get_producto_by_id(uow: UnitOfWork, producto_id: int):
+    producto = uow.productos.get_by_id(producto_id)
     if not producto:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
     return producto
 
-
-def create_producto(session: Session, data):
+def create_producto(uow: UnitOfWork, data):
     producto = Producto(
         nombre=data.nombre, 
         descripcion=data.descripcion,
@@ -29,26 +21,17 @@ def create_producto(session: Session, data):
         imagenes_url=data.imagenes_url
     )
 
-    categorias = session.exec(
-        select(Categoria).where(Categoria.id.in_(data.categorias_ids))
-    ).all()
+    producto.categorias = uow.categorias.get_by_ids(data.categorias_ids)
+    producto.ingredientes = uow.ingredientes.get_by_ids(data.ingredientes_ids)
 
-    ingredientes = session.exec(
-        select(Ingrediente).where(Ingrediente.id.in_(data.ingredientes_ids))
-    ).all()
-
-    producto.categorias = categorias
-    producto.ingredientes = ingredientes
-
-    session.add(producto)
-    session.commit()
-    session.refresh(producto)
+    uow.productos.create(producto)
+    uow.commit()
+    uow.productos.refresh(producto)
 
     return producto
 
-
-def update_producto(session: Session, producto_id: int, data):
-    producto = session.get(Producto, producto_id)
+def update_producto(uow: UnitOfWork, producto_id: int, data):
+    producto = uow.productos.get_by_id(producto_id)
 
     if not producto:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
@@ -60,29 +43,20 @@ def update_producto(session: Session, producto_id: int, data):
     producto.disponible = data.disponible
     producto.imagenes_url = data.imagenes_url
 
-    categorias = session.exec(
-        select(Categoria).where(Categoria.id.in_(data.categorias_ids))
-    ).all()
+    producto.categorias = uow.categorias.get_by_ids(data.categorias_ids)
+    producto.ingredientes = uow.ingredientes.get_by_ids(data.ingredientes_ids)
 
-    ingredientes = session.exec(
-        select(Ingrediente).where(Ingrediente.id.in_(data.ingredientes_ids))
-    ).all()
-
-    producto.categorias = categorias
-    producto.ingredientes = ingredientes
-
-    session.add(producto)
-    session.commit()
-    session.refresh(producto)
+    uow.productos.update(producto)
+    uow.commit()
+    uow.productos.refresh(producto)
 
     return producto
 
-
-def delete_producto(session: Session, producto_id: int):
-    producto = session.get(Producto, producto_id)
+def delete_producto(uow: UnitOfWork, producto_id: int):
+    producto = uow.productos.get_by_id(producto_id)
 
     if not producto:
         raise HTTPException(status_code=404, detail="Producto no encontrado")
 
-    session.delete(producto)
-    session.commit()
+    uow.productos.delete(producto)
+    uow.commit()
